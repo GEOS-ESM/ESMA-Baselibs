@@ -404,6 +404,14 @@ else
 endif
 export FMS_QUAD_PRECISION
 
+# CMake's FindOpenMP does not know LFortran's --openmp flag yet
+ifeq ($(findstring lfortran,$(notdir $(FC))),lfortran)
+   FMS_OPENMP := OFF
+else
+   FMS_OPENMP := ON
+endif
+export FMS_OPENMP
+
 
 #-------------------------------------------------------------------------
 
@@ -495,6 +503,12 @@ endif
 # to HDF4 with ifx or lfortran, we cannot build SDPToolkit
 ifneq (,$(filter $(notdir $(FC)),ifx lfortran))
    SUBDIRS := $(filter-out SDPToolkit,$(SUBDIRS))
+endif
+
+# FMS uses Cray pointers in mpp which lfortran does not support yet
+# (tracking: https://github.com/NOAA-GFDL/FMS/pull/1852)
+ifneq (,$(filter $(notdir $(FC)),lfortran))
+   SUBDIRS := $(filter-out FMS,$(SUBDIRS))
 endif
 
 # NVHPC and ESMF seem to have issues with zlib in Baselibs
@@ -1039,12 +1053,13 @@ FMS.config :: netcdf.install netcdf-fortran.install libyaml.install
 	@echo Patching FMS
 	patch -f -p1 < ./patches/FMS/llvm.patch
 	patch -f -p1 < ./patches/FMS/libyaml.patch
+	patch -f -p1 < ./patches/FMS/lfortran.patch
 
 FMS.config :: netcdf.install netcdf-fortran.install libyaml.install
 	@echo "Configuring FMS"
 	@mkdir -p ./FMS/build
 	@(cd ./FMS; \
-		cmake -B build -S . -DCMAKE_INSTALL_PREFIX=$(prefix)/FMS -DCMAKE_PREFIX_PATH=$(prefix) -DFPIC=ON -DCONSTANTS=GEOS -DNetCDF_ROOT=$(prefix) -DNetCDF_INCLUDE_DIR=$(prefix)/include/netcdf -DWITH_YAML=ON -DENABLE_QUAD_PRECISION=$(FMS_QUAD_PRECISION) )
+		cmake -B build -S . -DCMAKE_INSTALL_PREFIX=$(prefix)/FMS -DCMAKE_PREFIX_PATH=$(prefix) -DFPIC=ON -DCONSTANTS=GEOS -DNetCDF_ROOT=$(prefix) -DNetCDF_INCLUDE_DIR=$(prefix)/include/netcdf -DWITH_YAML=ON -DENABLE_QUAD_PRECISION=$(FMS_QUAD_PRECISION) -DOPENMP=$(FMS_OPENMP) )
 	@touch $@
 
 antlr2.config : antlr2/configure
@@ -1270,6 +1285,7 @@ FMS.install :: FMS.config
 
 FMS.install :: FMS.config
 	@echo Unpatching FMS
+	patch -f -p1 -R < ./patches/FMS/lfortran.patch
 	patch -f -p1 -R < ./patches/FMS/libyaml.patch
 	patch -f -p1 -R < ./patches/FMS/llvm.patch
 

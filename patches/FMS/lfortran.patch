@@ -1,0 +1,29 @@
+--- /dev/null
++++ b/FMS/cmake/compiler_flags_LFortran_Fortran.cmake
+@@ -0,0 +1,15 @@
++# Precision-based Fortran compiler flags
++set(r8_flags "-fdefault-real-8 -fdefault-double-8") # Fortran flags for 64BIT precision
++set(r4_flags "") # 4 byte reals is default for lfortran
++
++# LFortran
++set(CMAKE_Fortran_FLAGS "${CMAKE_Fortran_FLAGS} --separate-compilation --implicit-interface --legacy-array-sections --no-style-suggestions")
++
++set(CMAKE_Fortran_FLAGS_RELEASE "-O2")
++set(CMAKE_Fortran_FLAGS_DEBUG "-g")
++
++set(CMAKE_Fortran_LINK_FLAGS "")
++
++#ufs flags
++set(CMAKE_Fortran_FLAGS_RELEASEUFS "-O3")
++set(CMAKE_Fortran_FLAGS_DEBUGUFS "-g --array-bounds-checking --fpe-trap=invalid,zero,overflow,underflow")
+--- a/FMS/cmake/fms_compiler_flags.cmake
++++ b/FMS/cmake/fms_compiler_flags.cmake
+@@ -12,6 +12,8 @@ elseif(CMAKE_Fortran_COMPILER_ID STREQUAL "LLVMFlang")
+   include(compiler_flags_LLVMFlang_Fortran)
+ elseif(CMAKE_Fortran_COMPILER_ID STREQUAL "NVHPC")
+   include(compiler_flags_NVHPC_Fortran)
++elseif(CMAKE_Fortran_COMPILER_ID STREQUAL "LFortran")
++  include(compiler_flags_LFortran_Fortran)
+ else()
+   message(WARNING "Fortran compiler with ID ${CMAKE_Fortran_COMPILER_ID} will be used with CMake default options")
+ endif()
