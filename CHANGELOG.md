@@ -4,6 +4,14 @@
 
 ### Updates
 
+- GFE v1.33.0 (LFortran support)
+  - gFTL v1.19.0
+  - gFTL-shared v1.14.0
+  - fArgParse v1.14.0
+  - pFUnit v4.24.0
+  - yaFyaml v1.9.0
+  - pFlogger v1.21.0
+
 ### Fixed
 
 ### Changed
@@ -13,6 +21,12 @@
 ### Removed
 
 ### Added
+
+- Initial LFortran compiler support (`Base.mk`, `GNUmakefile`, `patches/hdf5/lfortran_unused_len.patch`)
+  - Disable Fortran bindings for `hdf4`/`hdfeos` and skip `SDPToolkit` when using `lfortran`
+  - Add Darwin `FLANG_LTO_LIBS` workaround using `liblfortran_runtime`
+  - Set `LFORTRAN_FCFLAGS` (`--separate-compilation --implicit-interface --legacy-array-sections --no-style-suggestions`) for `hdf5`
+  - Patch unused `len` variable in `hdf5/fortran/test/tH5P_F03.F90` that shadowed intrinsic `LEN()`
 
 ## [9.14.1] - 2026-11-23
 

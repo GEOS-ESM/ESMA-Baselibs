@@ -285,10 +285,10 @@ MAKEJOBS := $(if $(MAKEJOBS),$(MAKEJOBS),1)
      export CDO_STD
   endif
 
-# HDF4 and HDFEOS plus ifx does not work with Fortran bindings
-# -----------------------------------------------------------
+# HDF4 and HDFEOS plus ifx or lfortran does not work with Fortran bindings
+# ------------------------------------------------------------------------
 
-  ifeq ($(findstring ifx,$(notdir $(FC))),ifx)
+  ifneq (,$(filter $(notdir $(FC)),ifx lfortran))
      HDF4_ENABLE_FORTRAN := --disable-fortran
      HDFEOS_ENABLE_FORTRAN := --disable-fortran
      H4_FC := $(FC)
@@ -354,8 +354,8 @@ MAKEJOBS := $(if $(MAKEJOBS),$(MAKEJOBS),1)
      export CURL_SSL
      export BREW_OPENSSL_PREFIX BREW_OPENSSL_LIBDIR
 
-     ifeq ($(ARCH)-$(findstring flang,$(notdir $(FC))),Darwin-flang)
-        # Pass frameworks directly to the Apple linker to prevent Flang from choking
+     ifneq (,$(findstring flang,$(notdir $(FC)))$(findstring lfortran,$(notdir $(FC))))
+        # Pass frameworks directly to the Apple linker to prevent Flang/LFortran from choking
         DARWIN_ST_LIBS := -Wl,-framework,CoreFoundation -Wl,-framework,SystemConfiguration
      else
         DARWIN_ST_LIBS := -framework CoreFoundation -framework SystemConfiguration
@@ -374,6 +374,25 @@ ifeq ($(ARCH)-$(findstring flang,$(notdir $(FC))),Darwin-flang)
       FLANG_LTO_LIBS = FCLIBS="-L$(FLANG_BREW_PREFIX)/lib -lflang_rt.runtime" FLIBS="-L$(FLANG_BREW_PREFIX)/lib -lflang_rt.runtime"
    endif
    export FLANG_LTO_LIBS
+endif
+
+# lfortran on macOS hits the same autoconf -lto_library bug in HDF4/HDF5 configure
+# shortcut: reuses FLANG_LTO_LIBS to avoid renaming it in hdf4/hdf5 rules
+ifeq ($(ARCH)-$(findstring lfortran,$(notdir $(FC))),Darwin-lfortran)
+   LFORTRAN_LIBDIR := $(shell dirname $$(command -v $(FC)))/../share/lfortran/lib
+   ifneq ($(wildcard $(LFORTRAN_LIBDIR)/liblfortran_runtime.*),)
+      FLANG_LTO_LIBS = FCLIBS="-L$(LFORTRAN_LIBDIR) -llfortran_runtime" FLIBS="-L$(LFORTRAN_LIBDIR) -llfortran_runtime"
+   endif
+   export FLANG_LTO_LIBS
+endif
+
+# lfortran needs --separate-compilation so module .o files emit code,
+# --implicit-interface for MPICH's F90 mpi module choice buffers,
+# --legacy-array-sections for sequence association in HDF5 tests,
+# and --no-style-suggestions to keep build logs readable
+ifeq ($(findstring lfortran,$(notdir $(FC))),lfortran)
+   LFORTRAN_FCFLAGS := --separate-compilation --implicit-interface --legacy-array-sections --no-style-suggestions
+   export LFORTRAN_FCFLAGS
 endif
 
 # Flang via homebrew does not support quad precision, so we need to disable for FMS
@@ -473,8 +492,8 @@ else
 endif
 
 # Since we do not build the Fortran interface
-# to HDF4 with ifx, we cannot build SDPToolkit
-ifeq ($(findstring ifx,$(notdir $(FC))),ifx)
+# to HDF4 with ifx or lfortran, we cannot build SDPToolkit
+ifneq (,$(filter $(notdir $(FC)),ifx lfortran))
    SUBDIRS := $(filter-out SDPToolkit,$(SUBDIRS))
 endif
 
@@ -744,7 +763,7 @@ hdf5.config :: hdf5/README.md libaec.install $(ZLIB_INSTALL)
                       --with-pic \
                       $(ENABLE_GPFS) $(H5_PARALLEL) $(HDF5_ENABLE_F2003) \
                       CFLAGS="$(CFLAGS) $(HDF5_NCCS_MPT_CFLAG)" \
-                      FFLAGS="$(FORTRAN_FPIC) $(NAG_FCFLAGS)" FCFLAGS="$(FORTRAN_FPIC) $(NAG_FCFLAGS)" \
+                      FFLAGS="$(FORTRAN_FPIC) $(NAG_FCFLAGS) $(LFORTRAN_FCFLAGS)" FCFLAGS="$(FORTRAN_FPIC) $(NAG_FCFLAGS) $(LFORTRAN_FCFLAGS)" \
                       CC=$(NC_CC) FC=$(NC_FC) CXX=$(NC_CXX) F77=$(NC_F77) $(FLANG_LTO_LIBS) )
 	touch $@
 
@@ -753,10 +772,13 @@ hdf5.config :: hdf5/README.md libaec.install $(ZLIB_INSTALL)
 	patch -f -p1 -R < ./patches/hdf5/gcc15.patch
 	patch -f -p1 -R < ./patches/hdf5/nvhpc_Mnoframe.patch
 
+ifeq ($(ARCH)-$(findstring lfortran,$(notdir $(FC))),Darwin-lfortran)
+LFORTRAN_FW_SED = | sed 's/-framework \([^ ]*\)/-Wl,-framework,\1/g'
+endif
 NETCDF_BYTERANGE = --enable-byterange
 ifneq ("$(wildcard $(prefix)/bin/curl-config)","")
 BUILD_DAP = --enable-dap
-LIB_CURL = $(BREW_OPENSSL_LIBDIR) $(shell $(prefix)/bin/curl-config --libs) $(DARWIN_ST_LIBS)
+LIB_CURL = $(BREW_OPENSSL_LIBDIR) $(shell $(prefix)/bin/curl-config --libs $(LFORTRAN_FW_SED)) $(DARWIN_ST_LIBS)
 ifeq ($(findstring nagfor,$(notdir $(FC))),nagfor)
 LIB_CURL := $(filter-out -pthread,$(LIB_CURL))
 endif
@@ -785,7 +807,7 @@ netcdf.config : netcdf/configure
                       CC=$(NC_CC) FC=$(NC_FC) CXX=$(NC_CXX) F77=$(NC_F77) )
 	@touch $@
 
-LIB_NETCDF = $(shell $(prefix)/bin/nc-config --libs)
+LIB_NETCDF = $(shell $(prefix)/bin/nc-config --libs $(LFORTRAN_FW_SED))
 ifeq ($(findstring nagfor,$(notdir $(FC))),nagfor)
 LIB_NETCDF := $(filter-out -pthread,$(LIB_NETCDF))
 endif
@@ -802,8 +824,8 @@ netcdf-fortran.config : netcdf-fortran/configure netcdf.install
                       $(NC_PAR_TESTS) \
                       --disable-shared \
                       --enable-f90 \
-                      FFLAGS="$(FORTRAN_FPIC) $(NAG_FCFLAGS) $(ALLOW_ARGUMENT_MISMATCH)" FCFLAGS="$(FORTRAN_FPIC) $(NAG_FCFLAGS) $(ALLOW_ARGUMENT_MISMATCH)" \
-                      CC=$(NC_CC) FC=$(NC_FC) CXX=$(NC_CXX) F77=$(NC_F77) )
+                      FFLAGS="$(FORTRAN_FPIC) $(NAG_FCFLAGS) $(ALLOW_ARGUMENT_MISMATCH) $(LFORTRAN_FCFLAGS)" FCFLAGS="$(FORTRAN_FPIC) $(NAG_FCFLAGS) $(ALLOW_ARGUMENT_MISMATCH) $(LFORTRAN_FCFLAGS)" \
+                      CC=$(NC_CC) FC=$(NC_FC) CXX=$(NC_CXX) F77=$(NC_F77) $(FLANG_LTO_LIBS) )
 	@touch $@
 
 netcdf-cxx4.config : netcdf-cxx4/configure netcdf.install
@@ -1158,11 +1180,19 @@ curl.install :: curl.config
 	patch -f -p1 -R < ./patches/curl/nvhpc_unconst.patch
 
 hdf5.install :: hdf5.config
+	@echo Patching hdf5
+	patch -f -p1 < ./patches/hdf5/lfortran_unused_len.patch
+
+hdf5.install :: hdf5.config
 	@(cd hdf5; \
           export PATH="$(prefix)/bin:$(PATH)" ;\
           "$(HDF5_DEEPBIND)" ;\
           $(MAKE) install CC=$(NC_CC) FC=$(NC_FC) CXX=$(NC_CXX) F77=$(NC_F77))
 	@touch $@
+
+hdf5.install :: hdf5.config
+	@echo Unpatching hdf5
+	patch -f -p1 -R < ./patches/hdf5/lfortran_unused_len.patch
 
 netcdf.install : netcdf.config
 	@echo "Installing netcdf $*"
