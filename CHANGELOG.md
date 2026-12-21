@@ -30,6 +30,7 @@
   - Pass `FLANG_LTO_LIBS` to `netcdf-fortran` and rewrite `-framework <Name>` to `-Wl,-framework,<Name>` in `DARWIN_ST_LIBS`, `LIB_CURL`, and `LIB_NETCDF` on Darwin with `lfortran`
   - Patch unused `len` variable in `hdf5/fortran/test/tH5P_F03.F90` that shadowed intrinsic `LEN()`
   - Add `patches/FMS/lfortran.patch` (compiler flags for `LFortran` in `FMS/cmake/`) and wire into `FMS.config`/`FMS.install`
+  - Add `patches/esmf/lfortran.patch` (adds `esmf/build_config/Darwin.lfortranclang.default/` with no-underscore mangling and no `-pthread` in `ESMF_F90LINKOPTS`, and guards `MOAB_FC_FUNC`/`MOAB_FC_FUNC_` in `MOABConfig.h` on `ESMF_LOWERCASE_NOUNDERSCORE`) and wire into `esmf.config`/`esmf.install`
   - Add `FMS_OPENMP` (set to `OFF` for `lfortran`) and pass `-DOPENMP=$(FMS_OPENMP)` to FMS CMake, since CMake's `FindOpenMP` does not recognize LFortran's `--openmp` flag
 
 ## [9.14.1] - 2026-11-23
