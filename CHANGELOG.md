@@ -4,6 +4,9 @@
 
 ### Updates
 
+- NCO 5.4.2
+- CDO 2.6.6_1
+
 ### Fixed
 
 ### Changed
