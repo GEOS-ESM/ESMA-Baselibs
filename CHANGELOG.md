@@ -4,6 +4,11 @@
 
 ### Updates
 
+- FMS 2026.03
+  - Remove `patches/FMS/libyaml.patch` (upstreamed in 2026.03)
+  - Trim `patches/FMS/llvm.patch` to only the `IntelLLVM` `-fuse-ld=lld` hunk (remaining hunks upstreamed)
+- NCO 5.4.2
+- CDO 2.6.6_1
 - GFE v1.33.0 (LFortran support)
   - gFTL v1.19.0
   - gFTL-shared v1.14.0
