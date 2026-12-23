@@ -33,6 +33,11 @@
 # --------------------------
   FC_FROM_ENV := FALSE
   ifneq ($(origin FC),undefined)
+    ifeq ($(findstring lfortran,$(notdir $(FC))),lfortran)
+      ES_FC := $(FC)
+      ESMF_COMPILER := lfortran
+      FC_FROM_ENV := TRUE
+    else
     ifeq ($(findstring flang,$(notdir $(FC))),flang)
       ES_FC := $(FC)
       ESMF_COMPILER := llvm
@@ -69,6 +74,12 @@
     endif
     endif
     endif
+    endif
+  else
+  ifneq ($(wildcard $(shell which lfortran 2> /dev/null)),)
+    FC := lfortran
+    ES_FC := $(FC)
+    ESMF_COMPILER := lfortran
   else
   ifneq ($(wildcard $(shell which flang 2> /dev/null)),)
     FC := flang
@@ -102,6 +113,7 @@
   else
     FC := UNKNOWN
     ES_FC := $(FC)
+  endif
   endif
   endif
   endif
@@ -366,6 +378,14 @@ ifeq ($(ESMF_COMPILER),nag)
   ifeq ($(ARCH),Darwin)
     ifeq ($(CXX_IS_CLANG),TRUE)
       ESMF_COMPILER := nagclang
+    endif
+  endif
+endif
+
+ifeq ($(ESMF_COMPILER),lfortran)
+  ifeq ($(ARCH),Darwin)
+    ifeq ($(CXX_IS_CLANG),TRUE)
+      ESMF_COMPILER := lfortranclang
     endif
   endif
 endif

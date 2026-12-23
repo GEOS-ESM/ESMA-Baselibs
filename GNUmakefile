@@ -198,6 +198,9 @@ MAKEJOBS := $(if $(MAKEJOBS),$(MAKEJOBS),1)
        export NO_IMPLICIT_INT_ERROR
        NO_INT_CONVERSION_ERROR := -Wno-error=int-conversion
        export NO_INT_CONVERSION_ERROR
+       # GCC 15 defaults to C23, which breaks K&R declarations in SDPToolkit
+       SDP_C_STD := -std=gnu17
+       export SDP_C_STD
      endif
   endif
 
@@ -285,10 +288,10 @@ MAKEJOBS := $(if $(MAKEJOBS),$(MAKEJOBS),1)
      export CDO_STD
   endif
 
-# HDF4 and HDFEOS plus ifx does not work with Fortran bindings
-# -----------------------------------------------------------
+# HDF4 and HDFEOS plus ifx or lfortran does not work with Fortran bindings
+# ------------------------------------------------------------------------
 
-  ifeq ($(findstring ifx,$(notdir $(FC))),ifx)
+  ifneq (,$(filter $(notdir $(FC)),ifx lfortran))
      HDF4_ENABLE_FORTRAN := --disable-fortran
      HDFEOS_ENABLE_FORTRAN := --disable-fortran
      H4_FC := $(FC)
@@ -354,8 +357,8 @@ MAKEJOBS := $(if $(MAKEJOBS),$(MAKEJOBS),1)
      export CURL_SSL
      export BREW_OPENSSL_PREFIX BREW_OPENSSL_LIBDIR
 
-     ifeq ($(ARCH)-$(findstring flang,$(notdir $(FC))),Darwin-flang)
-        # Pass frameworks directly to the Apple linker to prevent Flang from choking
+     ifneq (,$(findstring flang,$(notdir $(FC)))$(findstring lfortran,$(notdir $(FC))))
+        # Pass frameworks directly to the Apple linker to prevent Flang/LFortran from choking
         DARWIN_ST_LIBS := -Wl,-framework,CoreFoundation -Wl,-framework,SystemConfiguration
      else
         DARWIN_ST_LIBS := -framework CoreFoundation -framework SystemConfiguration
@@ -376,6 +379,25 @@ ifeq ($(ARCH)-$(findstring flang,$(notdir $(FC))),Darwin-flang)
    export FLANG_LTO_LIBS
 endif
 
+# lfortran on macOS hits the same autoconf -lto_library bug in HDF4/HDF5 configure
+# shortcut: reuses FLANG_LTO_LIBS to avoid renaming it in hdf4/hdf5 rules
+ifeq ($(ARCH)-$(findstring lfortran,$(notdir $(FC))),Darwin-lfortran)
+   LFORTRAN_LIBDIR := $(shell dirname $$(command -v $(FC)))/../share/lfortran/lib
+   ifneq ($(wildcard $(LFORTRAN_LIBDIR)/liblfortran_runtime.*),)
+      FLANG_LTO_LIBS = FCLIBS="-L$(LFORTRAN_LIBDIR) -llfortran_runtime" FLIBS="-L$(LFORTRAN_LIBDIR) -llfortran_runtime"
+   endif
+   export FLANG_LTO_LIBS
+endif
+
+# lfortran needs --separate-compilation so module .o files emit code,
+# --implicit-interface for MPICH's F90 mpi module choice buffers,
+# --legacy-array-sections for sequence association in HDF5 tests,
+# and --no-style-suggestions to keep build logs readable
+ifeq ($(findstring lfortran,$(notdir $(FC))),lfortran)
+   LFORTRAN_FCFLAGS := --separate-compilation --implicit-interface --legacy-array-sections --no-style-suggestions
+   export LFORTRAN_FCFLAGS
+endif
+
 # Flang via homebrew does not support quad precision, so we need to disable for FMS
 # This is done via CMake as -DENABLE_QUAD_PRECISION=OFF
 ifeq ($(ARCH)-$(findstring flang,$(notdir $(FC))),Darwin-flang)
@@ -384,6 +406,14 @@ else
    FMS_QUAD_PRECISION := ON
 endif
 export FMS_QUAD_PRECISION
+
+# CMake's FindOpenMP does not know LFortran's --openmp flag yet
+ifeq ($(findstring lfortran,$(notdir $(FC))),lfortran)
+   FMS_OPENMP := OFF
+else
+   FMS_OPENMP := ON
+endif
+export FMS_OPENMP
 
 
 #-------------------------------------------------------------------------
@@ -473,9 +503,15 @@ else
 endif
 
 # Since we do not build the Fortran interface
-# to HDF4 with ifx, we cannot build SDPToolkit
-ifeq ($(findstring ifx,$(notdir $(FC))),ifx)
+# to HDF4 with ifx or lfortran, we cannot build SDPToolkit
+ifneq (,$(filter $(notdir $(FC)),ifx lfortran))
    SUBDIRS := $(filter-out SDPToolkit,$(SUBDIRS))
+endif
+
+# FMS uses Cray pointers in mpp which lfortran does not support yet
+# (tracking: https://github.com/NOAA-GFDL/FMS/pull/1852)
+ifneq (,$(filter $(notdir $(FC)),lfortran))
+   SUBDIRS := $(filter-out FMS,$(SUBDIRS))
 endif
 
 # NVHPC and ESMF seem to have issues with zlib in Baselibs
@@ -744,7 +780,7 @@ hdf5.config :: hdf5/README.md libaec.install $(ZLIB_INSTALL)
                       --with-pic \
                       $(ENABLE_GPFS) $(H5_PARALLEL) $(HDF5_ENABLE_F2003) \
                       CFLAGS="$(CFLAGS) $(HDF5_NCCS_MPT_CFLAG)" \
-                      FFLAGS="$(FORTRAN_FPIC) $(NAG_FCFLAGS)" FCFLAGS="$(FORTRAN_FPIC) $(NAG_FCFLAGS)" \
+                      FFLAGS="$(FORTRAN_FPIC) $(NAG_FCFLAGS) $(LFORTRAN_FCFLAGS)" FCFLAGS="$(FORTRAN_FPIC) $(NAG_FCFLAGS) $(LFORTRAN_FCFLAGS)" \
                       CC=$(NC_CC) FC=$(NC_FC) CXX=$(NC_CXX) F77=$(NC_F77) $(FLANG_LTO_LIBS) )
 	touch $@
 
@@ -753,10 +789,13 @@ hdf5.config :: hdf5/README.md libaec.install $(ZLIB_INSTALL)
 	patch -f -p1 -R < ./patches/hdf5/gcc15.patch
 	patch -f -p1 -R < ./patches/hdf5/nvhpc_Mnoframe.patch
 
+ifeq ($(ARCH)-$(findstring lfortran,$(notdir $(FC))),Darwin-lfortran)
+LFORTRAN_FW_SED = | sed 's/-framework \([^ ]*\)/-Wl,-framework,\1/g'
+endif
 NETCDF_BYTERANGE = --enable-byterange
 ifneq ("$(wildcard $(prefix)/bin/curl-config)","")
 BUILD_DAP = --enable-dap
-LIB_CURL = $(BREW_OPENSSL_LIBDIR) $(shell $(prefix)/bin/curl-config --libs) $(DARWIN_ST_LIBS)
+LIB_CURL = $(BREW_OPENSSL_LIBDIR) $(shell $(prefix)/bin/curl-config --libs $(LFORTRAN_FW_SED)) $(DARWIN_ST_LIBS)
 ifeq ($(findstring nagfor,$(notdir $(FC))),nagfor)
 LIB_CURL := $(filter-out -pthread,$(LIB_CURL))
 endif
@@ -785,7 +824,7 @@ netcdf.config : netcdf/configure
                       CC=$(NC_CC) FC=$(NC_FC) CXX=$(NC_CXX) F77=$(NC_F77) )
 	@touch $@
 
-LIB_NETCDF = $(shell $(prefix)/bin/nc-config --libs)
+LIB_NETCDF = $(shell $(prefix)/bin/nc-config --libs $(LFORTRAN_FW_SED))
 ifeq ($(findstring nagfor,$(notdir $(FC))),nagfor)
 LIB_NETCDF := $(filter-out -pthread,$(LIB_NETCDF))
 endif
@@ -802,8 +841,8 @@ netcdf-fortran.config : netcdf-fortran/configure netcdf.install
                       $(NC_PAR_TESTS) \
                       --disable-shared \
                       --enable-f90 \
-                      FFLAGS="$(FORTRAN_FPIC) $(NAG_FCFLAGS) $(ALLOW_ARGUMENT_MISMATCH)" FCFLAGS="$(FORTRAN_FPIC) $(NAG_FCFLAGS) $(ALLOW_ARGUMENT_MISMATCH)" \
-                      CC=$(NC_CC) FC=$(NC_FC) CXX=$(NC_CXX) F77=$(NC_F77) )
+                      FFLAGS="$(FORTRAN_FPIC) $(NAG_FCFLAGS) $(ALLOW_ARGUMENT_MISMATCH) $(LFORTRAN_FCFLAGS)" FCFLAGS="$(FORTRAN_FPIC) $(NAG_FCFLAGS) $(ALLOW_ARGUMENT_MISMATCH) $(LFORTRAN_FCFLAGS)" \
+                      CC=$(NC_CC) FC=$(NC_FC) CXX=$(NC_CXX) F77=$(NC_F77) $(FLANG_LTO_LIBS) )
 	@touch $@
 
 netcdf-cxx4.config : netcdf-cxx4/configure netcdf.install
@@ -1010,19 +1049,16 @@ libyaml.config:
 # We need to patch FMS for LLVM testing support
 # NOTE: Because we patch CMake, we need to patch before
 # configuring and unpatch after installing
-#
-# We also have to patch the CMake for libyaml.
-# NOTE: This can be removed when 2026.02 is released
 FMS.config :: netcdf.install netcdf-fortran.install libyaml.install
 	@echo Patching FMS
 	patch -f -p1 < ./patches/FMS/llvm.patch
-	patch -f -p1 < ./patches/FMS/libyaml.patch
+	patch -f -p1 < ./patches/FMS/lfortran.patch
 
 FMS.config :: netcdf.install netcdf-fortran.install libyaml.install
 	@echo "Configuring FMS"
 	@mkdir -p ./FMS/build
 	@(cd ./FMS; \
-		cmake -B build -S . -DCMAKE_INSTALL_PREFIX=$(prefix)/FMS -DCMAKE_PREFIX_PATH=$(prefix) -DFPIC=ON -DCONSTANTS=GEOS -DNetCDF_ROOT=$(prefix) -DNetCDF_INCLUDE_DIR=$(prefix)/include/netcdf -DWITH_YAML=ON -DENABLE_QUAD_PRECISION=$(FMS_QUAD_PRECISION) )
+		cmake -B build -S . -DCMAKE_INSTALL_PREFIX=$(prefix)/FMS -DCMAKE_PREFIX_PATH=$(prefix) -DFPIC=ON -DCONSTANTS=GEOS -DNetCDF_ROOT=$(prefix) -DNetCDF_INCLUDE_DIR=$(prefix)/include/netcdf -DWITH_YAML=ON -DENABLE_QUAD_PRECISION=$(FMS_QUAD_PRECISION) -DOPENMP=$(FMS_OPENMP) )
 	@touch $@
 
 antlr2.config : antlr2/configure
@@ -1064,6 +1100,7 @@ gsl.config : gsl.download gsl/configure
 esmf.config :: esmf_rules.mk netcdf-fortran.install
 	@echo Patching esmf
 	patch -f -p1 < ./patches/esmf/nvhpc_assumed_type.patch
+	patch -f -p1 < ./patches/esmf/lfortran.patch
 	@$(MAKE) -e -f esmf_rules.mk ESMF_COMPILER=$(ESMF_COMPILER) CFLAGS="$(CFLAGS)" CC=$(ES_CC) CXX=$(ES_CXX) FC=$(ES_FC) PYTHON=$(PYTHON) ESMF_INSTALL_PREFIX=$(prefix) config
 
 hdfeos.download : scripts/download_hdfeos.bash
@@ -1135,7 +1172,7 @@ SDPToolkit.config: SDPToolkit.download SDPToolkit/configure hdfeos5.install
                       --with-hdfeos5=$(prefix)/include/hdfeos5,$(prefix)/lib \
                       --enable-fortran \
                       --disable-shared --enable-static \
-                      CFLAGS="$(CFLAGS) $(NO_IMPLICIT_FUNCTION_ERROR) $(NO_IMPLICIT_INT_ERROR) $(NO_INT_CONVERSION_ERROR)" FCFLAGS="$(NAG_FCFLAGS) $(NAG_DUSTY)" CC=$(NC_CC) FC=$(NC_FC) CXX=$(NC_CXX) F77=$(NC_F77) )
+                      CFLAGS="$(CFLAGS) $(NO_IMPLICIT_FUNCTION_ERROR) $(NO_IMPLICIT_INT_ERROR) $(NO_INT_CONVERSION_ERROR) $(SDP_C_STD)" FCFLAGS="$(NAG_FCFLAGS) $(NAG_DUSTY)" CC=$(NC_CC) FC=$(NC_FC) CXX=$(NC_CXX) F77=$(NC_F77) )
 	@touch $@
 
 
@@ -1158,11 +1195,19 @@ curl.install :: curl.config
 	patch -f -p1 -R < ./patches/curl/nvhpc_unconst.patch
 
 hdf5.install :: hdf5.config
+	@echo Patching hdf5
+	patch -f -p1 < ./patches/hdf5/lfortran_unused_len.patch
+
+hdf5.install :: hdf5.config
 	@(cd hdf5; \
           export PATH="$(prefix)/bin:$(PATH)" ;\
           "$(HDF5_DEEPBIND)" ;\
           $(MAKE) install CC=$(NC_CC) FC=$(NC_FC) CXX=$(NC_CXX) F77=$(NC_F77))
 	@touch $@
+
+hdf5.install :: hdf5.config
+	@echo Unpatching hdf5
+	patch -f -p1 -R < ./patches/hdf5/lfortran_unused_len.patch
 
 netcdf.install : netcdf.config
 	@echo "Installing netcdf $*"
@@ -1240,7 +1285,7 @@ FMS.install :: FMS.config
 
 FMS.install :: FMS.config
 	@echo Unpatching FMS
-	patch -f -p1 -R < ./patches/FMS/libyaml.patch
+	patch -f -p1 -R < ./patches/FMS/lfortran.patch
 	patch -f -p1 -R < ./patches/FMS/llvm.patch
 
 # MAT: Note that on Mac machines there seems to be an issue with the libtool setup
@@ -1356,6 +1401,7 @@ SDPToolkit.install: SDPToolkit.config
 esmf.install :: esmf.config esmf_rules.mk
 	@$(MAKE) -e -f esmf_rules.mk ESMF_COMPILER=$(ESMF_COMPILER) CFLAGS="$(CFLAGS)" CC=$(ES_CC) CXX=$(ES_CXX) FC=$(ES_FC) PYTHON=$(PYTHON) ESMF_INSTALL_PREFIX=$(prefix) install
 	@echo Unpatching esmf
+	patch -f -p1 -R < ./patches/esmf/lfortran.patch
 	patch -f -p1 -R < ./patches/esmf/nvhpc_assumed_type.patch
 
 esmf.info : esmf_rules.mk

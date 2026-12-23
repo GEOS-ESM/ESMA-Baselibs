@@ -8,11 +8,53 @@
 
 ### Changed
 
+### Removed
+
+### Added
+
+## [9.15.0] - 2026-12-23
+
+### Fixed
+
+- Add `-fp-model=precise -fp-speculation=safe` to FMS `IntelLLVM` (`ifx`) `CMAKE_Fortran_FLAGS_RELEASE` (workaround for `NOAA-GFDL/FMS#1898`)
+- Pass `-std=gnu17` to `SDPToolkit` `CFLAGS` for GCC 14+ (fixes GCC 15 C23 build failure)
+
+### Updates
+
+- ESMF v9.0.0
+- FMS 2026.03
+  - Remove `patches/FMS/libyaml.patch` (upstreamed in 2026.03)
+  - Trim `patches/FMS/llvm.patch` to only the `IntelLLVM` `-fuse-ld=lld` hunk (remaining hunks upstreamed)
+- NCO 5.4.2
+- CDO 2.6.6_1
+- GFE v1.33.0 (LFortran support)
+  - gFTL v1.19.0
+  - gFTL-shared v1.14.0
+  - fArgParse v1.14.0
+  - pFUnit v4.24.0
+  - yaFyaml v1.9.0
+  - pFlogger v1.21.0
+
+### Fixed
+
+### Changed
+
 - Set `SYSTEM_ZLIB=YES` by default for nvhpc builds
 
 ### Removed
 
 ### Added
+
+- Initial LFortran compiler support (`Base.mk`, `GNUmakefile`, `patches/hdf5/lfortran_unused_len.patch`)
+  - Disable Fortran bindings for `hdf4`/`hdfeos` and skip `SDPToolkit` when using `lfortran`
+  - Skip `FMS` when using `lfortran` due to unguarded Cray pointers in `FMS/mpp` (tracking `NOAA-GFDL/FMS#1852`)
+  - Add Darwin `FLANG_LTO_LIBS` workaround using `liblfortran_runtime`
+  - Set `LFORTRAN_FCFLAGS` (`--separate-compilation --implicit-interface --legacy-array-sections --no-style-suggestions`) for `hdf5` and `netcdf-fortran`
+  - Pass `FLANG_LTO_LIBS` to `netcdf-fortran` and rewrite `-framework <Name>` to `-Wl,-framework,<Name>` in `DARWIN_ST_LIBS`, `LIB_CURL`, and `LIB_NETCDF` on Darwin with `lfortran`
+  - Patch unused `len` variable in `hdf5/fortran/test/tH5P_F03.F90` that shadowed intrinsic `LEN()`
+  - Add `patches/FMS/lfortran.patch` (compiler flags for `LFortran` in `FMS/cmake/`) and wire into `FMS.config`/`FMS.install`
+  - Add `patches/esmf/lfortran.patch` (adds `esmf/build_config/Darwin.lfortranclang.default/` with no-underscore mangling and no `-pthread` in `ESMF_F90LINKOPTS`, and guards `MOAB_FC_FUNC`/`MOAB_FC_FUNC_` in `MOABConfig.h` on `ESMF_LOWERCASE_NOUNDERSCORE`) and wire into `esmf.config`/`esmf.install`
+  - Add `FMS_OPENMP` (set to `OFF` for `lfortran`) and pass `-DOPENMP=$(FMS_OPENMP)` to FMS CMake, since CMake's `FindOpenMP` does not recognize LFortran's `--openmp` flag
 
 ## [9.14.1] - 2026-11-23
 
