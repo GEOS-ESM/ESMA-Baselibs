@@ -4,6 +4,19 @@
 
 ### Updates
 
+### Fixed
+
+### Changed
+
+### Removed
+
+### Added
+
+## [9.15.0] - 2026-12-23
+
+### Updates
+
+- ESMF v9.0.0
 - FMS 2026.03
   - Remove `patches/FMS/libyaml.patch` (upstreamed in 2026.03)
   - Trim `patches/FMS/llvm.patch` to only the `IntelLLVM` `-fuse-ld=lld` hunk (remaining hunks upstreamed)
