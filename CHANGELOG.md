@@ -12,6 +12,16 @@
 
 ### Added
 
+## [9.16.0] - 2026-12-23
+
+### Updates
+
+- GFE v1.33.1 (workaround for `ifx 2026.3` defined-assignment copy bug in gFTL v2 Set/Map)
+  - gFTL v1.19.1
+  - gFTL-shared v1.14.1
+  - fArgParse v1.14.1
+  - pFUnit v4.24.1
+
 ## [9.15.0] - 2026-12-23
 
 ### Fixed
