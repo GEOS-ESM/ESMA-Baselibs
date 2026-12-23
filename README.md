@@ -12,7 +12,7 @@ NASA/GSFC.
 
 | Library                                                                  | Version      |
 | ---                                                                      | ---          |
-| [ESMF](https://github.com/esmf-org/esmf)                                 | v9.0.0b17    |
+| [ESMF](https://github.com/esmf-org/esmf)                                 | v9.0.0       |
 | [FMS](https://github.com/NOAA-GFDL/FMS/)                                 | 2024.03      |
 | [netCDF](https://github.com/Unidata/netcdf-c)                            | 4.9.2        |
 | [netCDF Fortran](https://github.com/Unidata/netcdf-fortran)              | 4.6.1        |
@@ -29,8 +29,8 @@ NASA/GSFC.
 | [libaec](https://github.com/MathisRosenhauer/libaec.git)                 | 1.1.4        |
 | [curl](https://curl.haxx.se/)                                            | 8.17.0       |
 | [UDUNITS2](https://github.com/GMAO-SI-Team/UDUNITS-2.git)                | 2.2.28       |
-| [NCO](http://nco.sourceforge.net/)                                       | 5.3.9        |
-| [CDO](https://code.mpimet.mpg.de/projects/cdo)                           | 2.6.3        |
+| [NCO](http://nco.sourceforge.net/)                                       | 5.4.2        |
+| [CDO](https://code.mpimet.mpg.de/projects/cdo)                           | 2.6.6_1      |
 | [nccmp](https://gitlab.com/remikz/nccmp)                                 | 1.11.0.0     |
 | [fftw](https://www.fftw.org/)                                            | 3.3.11       |
 | [HDF-EOS2](https://wiki.earthdata.nasa.gov/display/DAS)                  | 3.0          |

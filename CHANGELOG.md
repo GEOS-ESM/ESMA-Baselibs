@@ -8,6 +8,27 @@
 
 ### Changed
 
+### Removed
+
+### Added
+
+## [8.35.0] - 2026-12-23
+
+### Fixed
+
+- Add `-fp-model=precise -fp-speculation=safe` to FMS `IntelLLVM` (`ifx`) `CMAKE_Fortran_FLAGS_RELEASE` (workaround for `NOAA-GFDL/FMS#1898`)
+- Pass `-std=gnu17` to `SDPToolkit` `CFLAGS` for GCC 14+ (fixes GCC 15 C23 build failure)
+
+### Updates
+
+- ESMF v9.0.0
+- NCO 5.4.2
+- CDO 2.6.6_1
+
+### Fixed
+
+### Changed
+
 - Set `SYSTEM_ZLIB=YES` by default for nvhpc builds
 
 ### Removed

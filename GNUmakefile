@@ -198,6 +198,9 @@ MAKEJOBS := $(if $(MAKEJOBS),$(MAKEJOBS),1)
        export NO_IMPLICIT_INT_ERROR
        NO_INT_CONVERSION_ERROR := -Wno-error=int-conversion
        export NO_INT_CONVERSION_ERROR
+       # GCC 15 defaults to C23, which breaks K&R declarations in SDPToolkit
+       SDP_C_STD := -std=gnu17
+       export SDP_C_STD
      endif
   endif
 
@@ -1127,7 +1130,7 @@ SDPToolkit.config: SDPToolkit.download SDPToolkit/configure hdfeos5.install
                       --with-hdfeos5=$(prefix)/include/hdfeos5,$(prefix)/lib \
                       --enable-fortran \
                       --disable-shared --enable-static \
-                      CFLAGS="$(CFLAGS) $(NO_IMPLICIT_FUNCTION_ERROR) $(NO_IMPLICIT_INT_ERROR) $(NO_INT_CONVERSION_ERROR)" FCFLAGS="$(NAG_FCFLAGS) $(NAG_DUSTY)" CC=$(NC_CC) FC=$(NC_FC) CXX=$(NC_CXX) F77=$(NC_F77) )
+                      CFLAGS="$(CFLAGS) $(NO_IMPLICIT_FUNCTION_ERROR) $(NO_IMPLICIT_INT_ERROR) $(NO_INT_CONVERSION_ERROR) $(SDP_C_STD)" FCFLAGS="$(NAG_FCFLAGS) $(NAG_DUSTY)" CC=$(NC_CC) FC=$(NC_FC) CXX=$(NC_CXX) F77=$(NC_F77) )
 	@touch $@
 
 

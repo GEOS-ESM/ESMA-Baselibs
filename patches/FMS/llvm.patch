@@ -62,4 +62,15 @@ index 1d511a23..301bdeec 100644
 +set(CMAKE_Fortran_LINK_FLAGS "" )
 +
 +#ufs flags -- Not known
+diff --git a/FMS/cmake/compiler_flags_IntelLLVM_Fortran.cmake b/FMS/cmake/compiler_flags_IntelLLVM_Fortran.cmake
+--- a/FMS/cmake/compiler_flags_IntelLLVM_Fortran.cmake
++++ b/FMS/cmake/compiler_flags_IntelLLVM_Fortran.cmake
+@@ -4,7 +4,7 @@ set(r8_flags "-real-size 64") # Fortran flags for 64BIT precision
+ 
+ set(CMAKE_Fortran_FLAGS "${CMAKE_Fortran_FLAGS} -fpp -fno-alias -auto -safe-cray-ptr -ftz -assume byterecl -align array64byte -nowarn -traceback")
+ 
+-set(CMAKE_Fortran_FLAGS_RELEASE "-O2 -debug minimal -nowarn -qoverride-limits -qno-opt-dynamic-align")
++set(CMAKE_Fortran_FLAGS_RELEASE "-O2 -debug minimal -fp-model=precise -fp-speculation=safe -nowarn -qoverride-limits -qno-opt-dynamic-align")
+ 
+ set(CMAKE_Fortran_FLAGS_DEBUG "-g -O0 -check -check noarg_temp_created -check nopointer -warn -warn noerrors -fpe0 -ftrapuv")
 
