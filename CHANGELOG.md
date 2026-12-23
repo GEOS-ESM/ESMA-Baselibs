@@ -14,6 +14,10 @@
 
 ## [9.15.0] - 2026-12-23
 
+### Fixed
+
+- Add `-fp-model=precise -fp-speculation=safe` to FMS `IntelLLVM` (`ifx`) `CMAKE_Fortran_FLAGS_RELEASE` (workaround for `NOAA-GFDL/FMS#1898`)
+
 ### Updates
 
 - ESMF v9.0.0
