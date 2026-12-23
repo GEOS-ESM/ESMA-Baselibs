@@ -12,6 +12,18 @@
 
 ### Added
 
+## [8.36.0] - 2026-12-23
+
+### Updates
+
+- GFE v1.33.1 (LFortran support and workaround for `ifx 2026.3` defined-assignment copy bug in gFTL v2 Set/Map)
+  - gFTL v1.19.1
+  - gFTL-shared v1.14.1
+  - fArgParse v1.14.1
+  - pFUnit v4.24.1
+  - yaFyaml v1.9.0
+  - pFlogger v1.21.0
+
 ## [8.35.0] - 2026-12-23
 
 ### Fixed
