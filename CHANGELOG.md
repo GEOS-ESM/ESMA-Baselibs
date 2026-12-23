@@ -4,6 +4,19 @@
 
 ### Updates
 
+### Fixed
+
+### Changed
+
+### Removed
+
+### Added
+
+## [8.35.0] - 2026-12-23
+
+### Updates
+
+- ESMF v9.0.0
 - NCO 5.4.2
 - CDO 2.6.6_1
 
