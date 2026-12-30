@@ -25,16 +25,6 @@ jobs:
           path: ${{ github.event.repository.name }}-${{ env.TAG_NAME }}
           submodules: recursive
 
-      - name: Install autoconf 2.72
-        run: |
-          wget -q https://ftp.gnu.org/gnu/autoconf/autoconf-2.72.tar.gz
-          tar xzf autoconf-2.72.tar.gz
-          cd autoconf-2.72
-          ./configure --prefix=/usr/local
-          make -j$(nproc)
-          sudo make install
-          autoreconf --version
-
       - name: Download non-git libraries
         run : |
           cd ${GITHUB_WORKSPACE}/${{ github.event.repository.name }}-${{ env.TAG_NAME }}

@@ -402,16 +402,18 @@ endif
 
 # Make sure we have compilers
 # ---------------------------
+  ifeq (,$(filter $(MAKECMDGOALS),download dist))
   ifeq ($(FC),UNKNOWN)
      $(error Cannot detect a Fortran compiler; please set FC)
   endif
 
   ifeq ($(CC),UNKNOWN)
-     $(error Cannot detect a Fortran compiler; please set CC)
+     $(error Cannot detect a C compiler; please set CC)
   endif
 
   ifeq ($(CXX),UNKNOWN)
      $(error Cannot detect a C++ compiler; please set CXX)
+  endif
   endif
 
 #                       ------------------
