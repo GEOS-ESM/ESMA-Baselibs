@@ -33,25 +33,30 @@ MAKEJOBS := $(if $(MAKEJOBS),$(MAKEJOBS),1)
 # System dependent defauls
 # ------------------------
 
-  ifeq ($(origin FC),default)
-    undefine FC
-  endif
-  ifeq ($(origin CC),default)
-    undefine CC
-  endif
-  ifeq ($(origin CXX),default)
-    undefine CXX
-  endif
+  DOWNLOAD_ONLY_GOALS := download dist cdo.download fftw.download gsl.download hdfeos.download hdfeos5.download SDPToolkit.download
+  IS_DOWNLOAD_ONLY := $(if $(MAKECMDGOALS),$(if $(filter-out $(DOWNLOAD_ONLY_GOALS),$(MAKECMDGOALS)),,yes),)
 
-  AUTORECONF_VERSION := $(shell autoreconf --version 2>/dev/null | head -1 | sed 's/[^0-9.]//g' | cut -d. -f1-2)
-  AUTORECONF_VERSION_OK := $(shell awk 'BEGIN { exit ($(AUTORECONF_VERSION) >= 2.72) ? 0 : 1 }' && echo yes || echo no)
-  ifneq ($(AUTORECONF_VERSION_OK),yes)
-    $(error autoreconf version $(AUTORECONF_VERSION) is too old. Version 2.72 or higher is required.)
-  endif
+  ifneq ($(IS_DOWNLOAD_ONLY),yes)
+    ifeq ($(origin FC),default)
+      undefine FC
+    endif
+    ifeq ($(origin CC),default)
+      undefine CC
+    endif
+    ifeq ($(origin CXX),default)
+      undefine CXX
+    endif
 
-  include Base.mk
-  include Arch.mk
-  include baselibs-config.mk
+    AUTORECONF_VERSION := $(shell autoreconf --version 2>/dev/null | head -1 | sed 's/[^0-9.]//g' | cut -d. -f1-2)
+    AUTORECONF_VERSION_OK := $(shell awk 'BEGIN { exit ($(AUTORECONF_VERSION) >= 2.72) ? 0 : 1 }' && echo yes || echo no)
+    ifneq ($(AUTORECONF_VERSION_OK),yes)
+      $(error autoreconf version $(AUTORECONF_VERSION) is too old. Version 2.72 or higher is required.)
+    endif
+
+    include Base.mk
+    include Arch.mk
+    include baselibs-config.mk
+  endif
 
 # Use these in recursive Makefiles
 # --------------------------------
