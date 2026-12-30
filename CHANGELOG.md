@@ -12,6 +12,21 @@
 
 ### Added
 
+## [8.36.1] - 2026-12-30
+
+### Fixed
+
+- Allow `make download` (and `make dist` / `*.download` targets) to run without requiring compilers, `ESMF_COMM`, or `autoreconf >= 2.72` (`GNUmakefile`, `Base.mk`, `.github/workflows/release-tarfile.yml`)
+- Fix `CC` detection error message typo in `Base.mk`
+
+### Changed
+
+- Refactor non-Git tarball download scripts (`scripts/download_*.bash`) to share `scripts/download_common.bash` with multi-mirror failover (upstream, `GEOS-ESM/ESMA-Baselibs-tarballs` GitHub Releases, and GMAO FTP), strict HTTP/timeout handling, atomic SHA-512 verification, automatic recovery from corrupted local tarballs, and optional `BASELIBS_CACHE_DIR` / `BASELIBS_MIRROR_URL` overrides
+
+### Added
+
+- Add `scripts/README.md` documenting tarball mirrors, environment variables, and the version-bump upload checklist
+
 ## [8.36.0] - 2026-12-23
 
 ### Updates
