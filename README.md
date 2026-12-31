@@ -19,7 +19,7 @@ NASA/GSFC.
 | [netCDF C++](https://github.com/Unidata/netcdf-cxx4)                     | 4.3.1        |
 | [HDF5](https://portal.hdfgroup.org/display/support)                      | 1.14.5       |
 | [HDF4](https://portal.hdfgroup.org/display/support)                      | 4.2.16-2     |
-| [GFE](https://github.com/Goddard-Fortran-Ecosystem/GFE)                  | v1.33.1      |
+| [GFE](https://github.com/Goddard-Fortran-Ecosystem/GFE)                  | v1.34.0      |
 | [xgboost](https://github.com/dmlc/xgboost)                               | v1.6.0       |
 | [libyaml](https://github.com/yaml/libyaml.git)                           | 0.2.5        |
 | [antlr2](https://www.antlr2.org/)                                        | 2.7.7        |
@@ -43,8 +43,11 @@ NASA/GSFC.
 
 - C compiler, preferably gcc
 
-- Fortran compiler. Tested compilers are GNU, Intel, and NAG.
-  PGI support was once available, but has not been tested in a while.
+- Fortran compiler. Tested compilers are GNU (`gfortran`), Intel (`ifx`),
+  LLVM (`flang`), NVHPC (`nvfortran`), and NAG (`nagfor`).
+  Note: Intel `ifort` is no longer supported starting with Baselibs
+  `v8.36.0` / `v9.15.0` (GFE `v1.32.0`+ / `gFTL` `v1.18.0`+ dropped
+  `ifort` support; use `ifx` instead).
 
 - The MPI library. On a Linux desktop/laptop, Open MPI is recommended.
   Make sure mpicc, mpifort, etc is on your path. Try compiling a simple
