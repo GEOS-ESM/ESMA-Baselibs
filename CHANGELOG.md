@@ -12,6 +12,20 @@
 
 ### Added
 
+## [8.37.0] - 2026-12-31
+
+### Updates
+
+- GFE v1.34.0 (workaround for `ifx 2026.0+` inliner ICE `#5633` in gFTL v2 Set/Map/OrderedMap and fix for per-test MPI communicator/group leak in pFUnit)
+  - gFTL v1.19.2
+  - gFTL-shared v1.14.2
+  - fArgParse v1.14.2
+  - pFUnit v4.25.0
+
+### Changed
+
+- Document in `README.md` that Intel `ifort` is no longer supported starting with Baselibs `v8.36.0` / `v9.15.0` (GFE `v1.32.0`+ / `gFTL` `v1.18.0`+ dropped `ifort`; use `ifx`).
+
 ## [8.36.1] - 2026-12-30
 
 ### Fixed
